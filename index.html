@@ -57,6 +57,11 @@ th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); } .n { text-ali
 .jour { flex: 1; max-width: 46px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: 12px; }
 .jour i { display: block; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; } .jour:hover i { filter: brightness(1.25); }
 .axe { display: flex; gap: 6px; } .axe span { flex: 1; max-width: 46px; text-align: center; font-size: 11px; color: var(--muted); }
+.tete { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 8px; } .tete h2 { margin: 0; }
+#p-activite .jour, #p-activite .axe span { max-width: none; } #p-activite .jour i { width: 100%; max-width: 46px; align-self: center; } .fin .jours { gap: 2px; } .fin .axe { gap: 2px; } .fin .axe span { white-space: nowrap; overflow: visible; min-width: 0; } .jour:hover, .jour:focus-visible { background: #ffffff0a; }
+.periode { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; } .periode button[aria-pressed=true] { border-color: var(--accent); background: #8b5cf633; }
+.trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .trois > .carte { margin: 0; } @media (max-width: 860px) { .trois { grid-template-columns: minmax(0, 1fr); } }
+h3.titre { font-size: 14px; margin: 18px 0 10px; color: var(--muted); font-weight: 500; }
 .fn { padding: 12px 0; border-bottom: 1px solid var(--line); } .fn:last-child { border-bottom: 0; }
 .fn .ligne { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
 .inter { appearance: none; flex: none; width: 42px; height: 24px; padding: 0; border-radius: 999px; background: #3a4157; position: relative; cursor: pointer; }
@@ -97,6 +102,7 @@ code { background: var(--panel2); padding: 6px 9px; border-radius: 6px; overflow
     </div>
   </section>
 
+  <section id="p-activite" hidden></section>
   <section id="p-staff" hidden></section>
 
   <section id="p-noel" hidden>
@@ -138,8 +144,8 @@ code { background: var(--panel2); padding: 6px 9px; border-radius: 6px; overflow
     </div>
     <div class="carte"><h2>Accès existants</h2><ul class="liste" id="listeAcces"></ul></div>
     <div class="carte"><h2>Ce que voit chaque niveau</h2><ul class="liste">
-      <li><span><b>Staff</b><div class="muted">État du bot, joueurs, staffs, chiffres de Noël, liste des fonctionnalités</div></span></li>
-      <li><span><b>Modération</b><div class="muted">En plus : logs en direct et cadeaux obtenus par chaque joueur</div></span></li>
+      <li><span><b>Staff</b><div class="muted">État du bot, joueurs, totaux d'activité, staffs, chiffres de Noël, liste des fonctionnalités</div></span></li>
+      <li><span><b>Modération</b><div class="muted">En plus : logs en direct, classements des membres les plus actifs et cadeaux obtenus par chaque joueur</div></span></li>
       <li><span><b>Direction</b><div class="muted">En plus : lots à remettre, historique, modification des fonctionnalités qui ne te sont pas réservées</div></span></li>
       <li><span><b>Propriétaire</b><div class="muted">Tout, y compris les accès</div></span></li>
     </ul></div>
@@ -159,7 +165,7 @@ code { background: var(--panel2); padding: 6px 9px; border-radius: 6px; overflow
 const POINTEUR = "https://gist.githubusercontent.com/raw/9f998e964d068a3391fdfc8ac84c5236/tunnel.json";
 const MAX_LIGNES = 600;
 // niveau minimum de chaque onglet : simple affichage, le bot revérifie tout
-const ONGLETS = [["accueil", "Accueil", 1], ["staff", "Staffs", 1], ["noel", "Noël", 1], ["logs", "Logs", 2], ["fonctions", "Fonctionnalités", 1], ["historique", "Historique", 3], ["acces", "Accès", 4]];
+const ONGLETS = [["accueil", "Accueil", 1], ["activite", "Activité", 1], ["staff", "Staffs", 1], ["noel", "Noël", 1], ["logs", "Logs", 2], ["fonctions", "Fonctionnalités", 1], ["historique", "Historique", 3], ["acces", "Accès", 4]];
 const $ = (id) => document.getElementById(id);
 const lireCle = () => { try { return localStorage.getItem("eradus_cle") || ""; } catch { return ""; } };
 const ecrireCle = (v) => { try { v ? localStorage.setItem("eradus_cle", v) : localStorage.removeItem("eradus_cle"); } catch {} };
@@ -243,17 +249,51 @@ function dessinerLogs(nouveaux = new Set()) {
   if (avant > 30) div.scrollTop = avant + div.scrollHeight - taille; // on lit plus bas : la page ne saute pas
 }
 
+// ---------- activité ----------
+let joursActivite = 7;
+const dec = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const heures = (s) => s < 3600 ? Math.floor(s / 60) + " min" : s < 36000 ? Math.floor(s / 3600) + " h " + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : nb(Math.round(s / 3600)) + " h";
+const leJour = (ts, o = { day: "2-digit", month: "2-digit" }) => new Date(ts * 1000).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", ...o });
+// un graphique = une seule mesure ; le détail du jour survolé s'affiche à droite du titre
+function graphique(titre, jours, valeur, texte, detail, resume) {
+  const max = Math.max(...jours.map(valeur)), serre = jours.length > 10;
+  return `<div class="carte ${serre ? "fin" : ""}"><div class="tete"><h2>${titre}</h2><span class="muted" data-resume="${esc(resume)}">${esc(resume)}</span></div>
+    ${max ? `<div class="jours">${jours.map((j) => { const v = valeur(j), d = leJour(j.debut, { weekday: "short", day: "numeric", month: "short" }) + " : " + detail(j); return `<div class="jour" tabindex="0" role="img" aria-label="${esc(d)}" data-detail="${esc(d)}">${serre || !v ? "" : texte(v)}<i style="height:${v ? Math.max(2, v / max * 80) : 0}%;min-height:0"></i></div>`; }).join("")}</div>
+    <div class="axe">${jours.map((j, i) => `<span>${!serre || (jours.length - 1 - i) % 5 === 0 ? leJour(j.debut) : ""}</span>`).join("")}</div>` : `<p class="muted">Rien à afficher pour cette période.</p>`}</div>`;
+}
+async function chargerActivite() {
+  const n = joursActivite, d = await api("/activite?jours=" + n);
+  if (n !== joursActivite) return; // période changée entre-temps
+  const p = $("p-activite"), g = d.jeu, di = d.discord, ouvert = p.querySelector("details")?.open, bas = p.querySelector(".defile")?.scrollTop ?? 0;
+  const top = (t, l, f) => `<div class="carte"><h2>${t}</h2><ul class="liste">${l.map((x, i) => `<li><span><span class="muted">${i + 1}.</span> ${esc(x.nom)}</span><span class="badge">${f(x.n)}</span></li>`).join("") || vide("Personne pour le moment.")}</ul></div>`;
+  const pl = (x, mot) => nb(x) + " " + mot + (x > 1 ? "s" : "");
+  p.innerHTML = `<div class="periode">${[7, 30].map((x) => `<button data-jours="${x}" aria-pressed="${x === n}">${x} jours</button>`).join("")}<span class="muted petit">aujourd'hui compris</span></div>
+    ${d.actif ? "" : `<div class="carte"><span class="badge warn">en pause</span> Les messages et le vocal ne sont plus comptés. Ça se réactive dans Fonctionnalités.</div>`}
+    <h3 class="titre">En jeu</h3>
+    <div class="stats">${stat(g.enJeu, "joueurs connectés maintenant")}${stat(g.sessions ? dec(g.moyenne) : "—", "joueurs en même temps, en moyenne")}${stat(g.sessions ? g.pic : "—", "record en même temps")}${stat(g.sessions ? dec(g.parSession) : "—", "joueurs différents par session, en moyenne")}${stat(nb(g.sessions), "sessions")}${stat(nb(g.joueurs), "joueurs différents")}${stat(heures(g.temps), "de jeu cumulées")}</div>
+    ${graphique("Joueurs en session, en moyenne", d.jours, (j) => j.moyenne, (v) => Math.round(v), (j) => j.sessions ? `${dec(j.moyenne)} joueurs en moyenne, record ${j.pic}, ${pl(j.sessions, "session")}` : "aucune session", g.sessions ? dec(g.moyenne) + " joueurs sur la période" : "")}
+    <div class="carte"><h2>Sessions de jeu</h2><p class="muted petit">Une session compte dès que ${pl(g.min, "joueur")} ${g.min > 1 ? "sont connectés" : "est connecté"} pendant au moins 10 minutes. Une coupure de moins de 20 minutes ne la termine pas.</p>${d.sessions.length ? `<div class="defile" style="max-height:340px"><table><thead><tr><th>Début</th><th class="n">Durée</th><th class="n">Moyenne</th><th class="n">Record</th><th class="n">Joueurs différents</th></tr></thead><tbody>${d.sessions.map((s) => `<tr><td>${date(s.debut * 1000)}</td><td class="n">${heures(s.duree)}</td><td class="n">${dec(s.moyenne)}</td><td class="n">${s.pic}</td><td class="n">${s.joueurs}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">Aucune session sur cette période.</p>`}</div>
+    <h3 class="titre">Sur Discord</h3>
+    <div class="stats">${stat(nb(di.messages), "messages envoyés")}${stat(nb(Math.round(di.messages / n)), "messages par jour, en moyenne")}${stat(nb(di.auteurs), "membres ont écrit")}${stat(heures(di.vocal), "de vocal cumulées")}${stat(nb(di.enVocal), "membres passés en vocal")}${stat(nb(di.vocalMaintenant), "en vocal maintenant")}</div>
+    ${di.rattrapage ? `<p class="muted">Le bot relit les anciens messages : les chiffres vont encore monter.</p>` : ""}
+    <div class="grille">${graphique("Messages par jour", d.jours, (j) => j.messages, nb, (j) => pl(j.messages, "message") + " de " + pl(j.auteurs, "membre"), nb(di.messages) + " sur la période")}
+    ${graphique("Temps de vocal par jour", d.jours, (j) => j.vocal, heures, (j) => j.vocal ? heures(j.vocal) + ", " + pl(j.enVocal, "membre") : "personne", di.vocalDepuis ? "compté depuis le " + date(di.vocalDepuis * 1000) : "compté à partir de maintenant")}</div>
+    ${d.tops ? `<h3 class="titre">Les plus actifs</h3><div class="trois">${top("Temps en jeu", d.tops.jeu, heures)}${top("Messages", d.tops.messages, nb)}${top("Temps de vocal", d.tops.vocal, heures)}</div>` : ""}
+    <div class="carte" style="margin-top:16px"><details style="margin:0" ${ouvert ? "open" : ""}><summary>Tous les chiffres, jour par jour</summary><div style="overflow-x:auto"><table><thead><tr><th>Jour</th><th class="n">Sessions</th><th class="n">Joueurs en moyenne</th><th class="n">Record</th><th class="n">Messages</th><th class="n">Membres qui ont écrit</th><th class="n">Vocal</th></tr></thead><tbody>${d.jours.slice().reverse().map((j) => `<tr><td>${leJour(j.debut)}</td><td class="n">${j.sessions || "—"}</td><td class="n">${j.sessions ? dec(j.moyenne) : "—"}</td><td class="n">${j.pic || "—"}</td><td class="n">${nb(j.messages)}</td><td class="n">${nb(j.auteurs)}</td><td class="n">${j.vocal ? heures(j.vocal) : "—"}</td></tr>`).join("")}</tbody></table></div></details></div>`;
+  if (p.querySelector(".defile")) p.querySelector(".defile").scrollTop = bas;
+}
+
 // ---------- staffs ----------
 async function chargerStaff() {
   const { staffs } = await api("/staff");
-  const enJeu = staffs.filter((s) => s.enJeu), actifs = staffs.filter((s) => s.temps > 0 || s.sanctions > 0);
+  const enJeu = staffs.filter((s) => s.enJeu), actifs = staffs.filter((s) => s.temps > 0 || s.messages > 0 || s.vocal > 0 || s.sanctions > 0);
   staffs.sort((a, b) => b.enJeu - a.enJeu || b.temps - a.temps || b.poids - a.poids);
   $("p-staff").innerHTML = `<div class="stats">${stat(enJeu.length, "staffs en jeu maintenant")}${stat(actifs.length + " / " + staffs.length, "actifs sur 7 jours")}${stat(nb(staffs.reduce((n, s) => n + s.sanctions, 0)), "sanctions sur 7 jours")}</div>
-    <div class="carte"><h2>Activité des 7 derniers jours</h2><div style="overflow-x:auto"><table><thead><tr><th>Staff</th><th>Grade</th><th>En ce moment</th><th class="n">Temps en jeu</th><th class="n">Sessions</th><th class="n">Sanctions</th></tr></thead><tbody>${staffs.map((s) => `<tr>
+    <div class="carte"><h2>Activité des 7 derniers jours</h2><div style="overflow-x:auto"><table><thead><tr><th>Staff</th><th>Grade</th><th>En ce moment</th><th class="n">Temps en jeu</th><th class="n">Connexions</th><th class="n">Messages</th><th class="n">Vocal</th><th class="n">Sanctions</th></tr></thead><tbody>${staffs.map((s) => `<tr>
       <td><div class="qui"><img src="${esc(s.avatar)}" alt="" loading="lazy"><div>${esc(s.nom)}<div class="muted petit">${s.roblox ? esc(s.roblox) : "compte Roblox non lié"}</div></div></div></td>
       <td>${esc(s.grade ?? "—")}</td>
       <td>${s.enJeu ? `<span class="badge ok">en jeu</span> <span class="muted">${esc(s.equipe ?? "")}</span>` : `<span class="muted">${s.vu ? "vu le " + date(s.vu * 1000) : "jamais vu en jeu"}</span>`}</td>
-      <td class="n">${s.temps ? duree(s.temps) : "—"}</td><td class="n">${s.sessions || "—"}</td><td class="n">${s.sanctions || "—"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Aucun membre avec le rôle Staff.</td></tr>`}</tbody></table></div></div>`;
+      <td class="n">${s.temps ? duree(s.temps) : "—"}</td><td class="n">${s.sessions || "—"}</td><td class="n">${s.messages ? nb(s.messages) : "—"}</td><td class="n">${s.vocal ? heures(s.vocal) : "—"}</td><td class="n">${s.sanctions || "—"}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">Aucun membre avec le rôle Staff.</td></tr>`}</tbody></table></div></div>`;
 }
 
 // ---------- Noël ----------
@@ -304,7 +344,7 @@ async function chargerAcces() {
 }
 
 // ---------- navigation ----------
-const CHARGER = { staff: chargerStaff, noel: chargerNoel, fonctions: chargerFonctions, historique: chargerHistorique, acces: chargerAcces };
+const CHARGER = { activite: chargerActivite, staff: chargerStaff, noel: chargerNoel, fonctions: chargerFonctions, historique: chargerHistorique, acces: chargerAcces };
 async function charger(o = onglet) {
   try { await CHARGER[o]?.(); } catch (e) {
     if (e.muet) return;
@@ -319,13 +359,18 @@ function ouvrir(o) {
   for (const [id] of ONGLETS) $("p-" + id).hidden = id !== o;
   for (const b of $("onglets").children) b.setAttribute("aria-selected", b.dataset.o === o);
   history.replaceState(null, "", "#" + o);
-  if (["staff", "fonctions", "historique"].includes(o) && !$("p-" + o).innerHTML) { $("p-" + o).innerHTML = `<p class="muted">Chargement…</p>`; $("p-" + o).dataset.attente = "1"; }
+  if (["activite", "staff", "fonctions", "historique"].includes(o) && !$("p-" + o).innerHTML) { $("p-" + o).innerHTML = `<p class="muted">Chargement…</p>`; $("p-" + o).dataset.attente = "1"; }
   charger(o);
 }
 async function envoyer(route, corps, ok) {
   try { const r = await api(route, corps); if (ok) avis(ok); return r; } catch (e) { if (!e.muet) avis(e.message, true); return null; }
 }
 $("onglets").onclick = (e) => { const b = e.target.closest("[data-o]"); if (b) ouvrir(b.dataset.o); };
+$("p-activite").addEventListener("click", (e) => { const b = e.target.closest("[data-jours]"); if (b) { joursActivite = Number(b.dataset.jours); for (const x of b.parentElement.querySelectorAll("button")) x.setAttribute("aria-pressed", x === b); charger("activite"); } });
+for (const ev of ["pointerover", "pointerout", "focusin", "focusout"]) $("p-activite").addEventListener(ev, (e) => {
+  const r = e.target.closest?.(".carte")?.querySelector("[data-resume]"); if (!r) return;
+  const j = /over|in$/.test(ev) && e.target.closest(".jour"); r.textContent = j ? j.dataset.detail : r.dataset.resume;
+});
 $("p-noel").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-remis]"); if (!b) return;
   b.disabled = true; await envoyer("/remis", { id: Number(b.dataset.remis) }, "Lot marqué comme remis."); charger("noel");
@@ -368,7 +413,7 @@ function deconnecter(msg) {
   ecrireCle(""); cle = ""; moi = null; dernierId = 0; evenements = [];
   $("moi").hidden = true; $("onglets").innerHTML = ""; $("nouveauMdp").hidden = true; $("noelQ").value = "";
   // rien de l'ancien accès ne reste dans la page
-  for (const id of ["p-staff", "p-fonctions", "p-historique", "noelHaut", "noelListe", "noelBas", "listeAcces", "nouveauMdp", "logs", "chiffres", "joueurs", "jeux", "guildes", "bot"]) $(id).innerHTML = "";
+  for (const id of ["p-activite", "p-staff", "p-fonctions", "p-historique", "noelHaut", "noelListe", "noelBas", "listeAcces", "nouveauMdp", "logs", "chiffres", "joueurs", "jeux", "guildes", "bot"]) $(id).innerHTML = "";
   demanderMdp(msg);
 }
 $("formCo").onsubmit = (e) => { e.preventDefault(); const v = $("mdp").value.trim(); if (!v) return; cle = v; ecrireCle(v); $("mdp").value = ""; $("connexion").hidden = true; etat(false, "connexion…"); actualiser(); };
@@ -383,7 +428,7 @@ async function actualiser() {
 }
 if (!cle) demanderMdp(); else actualiser();
 setInterval(actualiser, 5000);
-setInterval(() => { if (moi && !document.hidden && ["staff", "noel"].includes(onglet)) charger(); }, 30000);
+setInterval(() => { if (moi && !document.hidden && ["activite", "staff", "noel"].includes(onglet) && !document.activeElement?.closest(".jour") && !document.querySelector(".jour:hover")) charger(); }, 30000);
 </script>
 </body>
 </html>
