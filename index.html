@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eradus Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+:root {
+  --bg: #0d0f14; --panel: #151922; --panel2: #1b2030; --line: #262c3d; --text: #e6e8ef; --muted: #8b93a7;
+  --accent: #8b5cf6; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --info: #38bdf8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
+header .sp { flex: 1; }
+.pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 3px #ffffff10; }
+.pastille.ok { background: var(--ok); } .pastille.bad { background: var(--bad); }
+button, input, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); }
+main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 40px; display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.carte { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+.carte h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
+.bot { display: flex; gap: 12px; align-items: center; }
+.bot img { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--accent); }
+.bot b { font-size: 16px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.stat { background: var(--panel2); border-radius: 8px; padding: 8px; text-align: center; }
+.stat div:first-child { font-size: 18px; font-weight: 600; }
+.stat div:last-child { font-size: 11px; color: var(--muted); }
+.liste { list-style: none; margin: 0; padding: 0; }
+.liste li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.liste li:last-child { border-bottom: 0; }
+.muted { color: var(--muted); }
+.badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); white-space: nowrap; }
+.badge.ok { color: var(--ok); border-color: #22c55e55; } .badge.bad { color: var(--bad); border-color: #ef444455; }
+.outils { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.outils input { flex: 1; min-width: 160px; }
+#logs { max-height: calc(100vh - 230px); overflow: auto; font: 12.5px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; }
+.ev { display: grid; grid-template-columns: 70px 92px 1fr; gap: 8px; padding: 4px 6px; border-bottom: 1px solid #ffffff08; }
+.ev:hover { background: #ffffff06; }
+.ev .h { color: var(--muted); } .ev .t { font-weight: 600; }
+.t-custom { color: var(--accent); } .t-joined { color: var(--ok); } .t-left { color: var(--warn); } .t-death, .t-kill { color: var(--bad); }
+.t-system { color: var(--info); } .t-interaction { color: #f472b6; } .t-spawned { color: #a3e635; }
+.ev .m { white-space: pre-wrap; word-break: break-word; }
+.nouveau { animation: flash 1.2s ease-out; } @keyframes flash { from { background: #8b5cf633; } to { background: transparent; } }
+#connexion { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 5; }
+#connexion .boite { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: min(380px, 92vw); }
+#connexion h3 { margin: 0 0 6px; } #connexion input { width: 100%; margin: 12px 0; }
+#erreur { color: var(--bad); min-height: 18px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <span id="pastille" class="pastille"></span>
+  <h1>Eradus — Dashboard</h1>
+  <span id="etatTxt" class="muted">connexion…</span>
+  <span class="sp"></span>
+  <button id="btnPause" title="Mettre en pause l'actualisation">⏸ Pause</button>
+  <button id="btnDeco" title="Oublier le mot de passe sur cet appareil">Se déconnecter</button>
+</header>
+
+<main>
+  <section>
+    <div class="carte">
+      <h2>Bot</h2>
+      <div class="bot"><img id="avatar" alt=""><div><b id="tag">—</b><div class="muted" id="depuis">—</div></div></div>
+      <div class="stats">
+        <div class="stat"><div id="ping">—</div><div>ping (ms)</div></div>
+        <div class="stat"><div id="nbServeurs">—</div><div>serveurs Discord</div></div>
+        <div class="stat"><div id="recus">—</div><div>logs reçus</div></div>
+      </div>
+    </div>
+    <div class="carte">
+      <h2>Serveurs de jeu</h2>
+      <ul class="liste" id="jeux"><li class="muted">—</li></ul>
+    </div>
+    <div class="carte">
+      <h2>Joueurs connectés <span id="nbJoueurs" class="badge">0</span></h2>
+      <ul class="liste" id="joueurs"><li class="muted">—</li></ul>
+    </div>
+    <div class="carte">
+      <h2>Serveurs Discord</h2>
+      <ul class="liste" id="guildes"><li class="muted">—</li></ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="carte">
+      <h2>Logs en direct</h2>
+      <div class="outils">
+        <input id="filtre" placeholder="Filtrer (joueur, message, addon…)">
+        <select id="type">
+          <option value="">Tous les types</option>
+          <option value="custom">Addons</option><option value="joined">Arrivées</option><option value="left">Départs</option>
+          <option value="spawned">Apparitions</option><option value="death">Morts</option><option value="kill">Kills</option>
+          <option value="interaction">Interactions</option><option value="usedtool">Outils utilisés</option><option value="system">Système</option>
+        </select>
+      </div>
+      <div id="logs"><div class="muted">En attente des logs…</div></div>
+    </div>
+  </section>
+</main>
+
+<div id="connexion"><div class="boite">
+  <h3>🔒 Dashboard Eradus</h3>
+  <div class="muted">Mot de passe (fichier MOT-DE-PASSE-DASHBOARD.txt). Il reste enregistré sur cet appareil.</div>
+  <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe">
+  <div id="erreur"></div>
+  <button id="btnCo" style="width:100%">Se connecter</button>
+</div></div>
+
+<script>
+const POINTEUR = "https://gist.githubusercontent.com/raw/9f998e964d068a3391fdfc8ac84c5236/tunnel.json";
+const MAX_LIGNES = 600;
+const $ = (id) => document.getElementById(id);
+const lireCle = () => { try { return localStorage.getItem("eradus_cle") || ""; } catch { return ""; } };
+const ecrireCle = (v) => { try { v ? localStorage.setItem("eradus_cle", v) : localStorage.removeItem("eradus_cle"); } catch {} };
+let cle = lireCle(), base = "", dernierId = 0, pause = false, evenements = [];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const heure = (ts) => new Date(ts * 1000).toLocaleTimeString("fr-FR");
+const duree = (ms) => { const s = Math.floor(ms / 1000), j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? j + " j " : "") + h + " h " + m + " min"; };
+
+function texteEvenement(e) {
+  const v = e.valeur;
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    if (v.message) return (v.category && !["custom", "system"].includes(v.category) ? "[" + v.category + "] " : "") + String(v.message).replace(/^\[[^\]]+\]\s*/, "");
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) {
+    if (e.type === "kill") return v[0] + " a tué " + v[1];
+    if (e.type === "interaction") return v[0] + " → " + v[1];
+    return v.join(" · ");
+  }
+  return String(v ?? "");
+}
+
+async function trouverBot() {
+  const t = await (await fetch(POINTEUR + "?t=" + Date.now(), { cache: "no-store" })).text();
+  const m = t.match(/https?:\/\/[^"\s]+/);
+  if (!m) throw new Error("adresse du bot introuvable");
+  base = m[0].replace(/\/log$/, "").replace(/\/$/, "");
+}
+
+function etat(ok, txt) { $("pastille").className = "pastille " + (ok ? "ok" : "bad"); $("etatTxt").textContent = txt; }
+
+function afficher(d) {
+  const b = d.bot;
+  if (b) {
+    $("avatar").src = b.avatar; $("tag").textContent = b.tag; $("ping").textContent = b.ping;
+    $("depuis").textContent = "en ligne depuis " + duree(Date.now() - b.readySince);
+    $("nbServeurs").textContent = b.guilds.length;
+    $("guildes").innerHTML = b.guilds.map((g) => `<li><span>${esc(g.name)}</span><span class="badge">${g.members} membres</span></li>`).join("");
+  }
+  $("recus").textContent = d.logs?.received ?? "—";
+  const serveurs = d.logs?.servers ?? [];
+  $("jeux").innerHTML = serveurs.length ? serveurs.map((s) => {
+    const snap = s.snapshot || {};
+    return `<li><span>${esc(s.server)}<div class="muted">${esc(s.guildName)}${snap.host ? " · hôte " + esc(snap.host) : ""}</div></span>
+      <span class="badge ${s.online ? "ok" : "bad"}">${s.online ? "en ligne" : "hors ligne"}</span></li>`;
+  }).join("") : `<li class="muted">Aucun serveur de jeu</li>`;
+  const joueurs = d.logs?.players ?? [];
+  $("nbJoueurs").textContent = joueurs.length;
+  $("joueurs").innerHTML = joueurs.length ? joueurs.map((j) => `<li><span>${esc(j.name)}</span><span class="muted">${esc(j.team ?? "")}</span></li>`).join("") : `<li class="muted">Personne</li>`;
+
+  const nouveaux = (d.evenements ?? []).filter((e) => e.id > dernierId).sort((a, b) => a.id - b.id);
+  if (nouveaux.length) {
+    dernierId = nouveaux[nouveaux.length - 1].id;
+    evenements = evenements.concat(nouveaux).slice(-MAX_LIGNES);
+    dessinerLogs(new Set(nouveaux.map((e) => e.id)));
+  }
+}
+
+function dessinerLogs(nouveaux = new Set()) {
+  const f = $("filtre").value.trim().toLowerCase(), t = $("type").value;
+  const lignes = evenements.filter((e) => (!t || e.type === t) && (!f || (e.type + " " + texteEvenement(e) + " " + e.serveur).toLowerCase().includes(f)));
+  const div = $("logs");
+  const enBas = div.scrollTop < 30;
+  div.innerHTML = lignes.length ? lignes.slice().reverse().map((e) =>
+    `<div class="ev ${nouveaux.has(e.id) ? "nouveau" : ""}"><span class="h">${heure(e.ts)}</span><span class="t t-${esc(e.type)}">${esc(e.type)}</span><span class="m">${esc(texteEvenement(e))}</span></div>`
+  ).join("") : `<div class="muted">Aucun log${f || t ? " pour ce filtre" : ""}.</div>`;
+  if (enBas) div.scrollTop = 0;
+}
+
+async function actualiser() {
+  if (pause || !cle) return;
+  try {
+    if (!base) await trouverBot();
+    const r = await fetch(base + "/dashboard?apres=" + dernierId, { headers: { "X-Dash-Key": cle }, cache: "no-store" });
+    if (r.status === 401) { ecrireCle(""); cle = ""; demanderMdp("Mot de passe refusé."); return; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    afficher(await r.json());
+    etat(true, "en direct · " + new Date().toLocaleTimeString("fr-FR"));
+  } catch (e) {
+    base = ""; // l'adresse du bot a pu changer (redémarrage) : relue au prochain essai
+    etat(false, "bot injoignable, nouvel essai…");
+  }
+}
+
+function demanderMdp(msg = "") { $("erreur").textContent = msg; $("connexion").style.display = "flex"; $("mdp").focus(); }
+$("btnCo").onclick = () => { cle = $("mdp").value.trim(); if (!cle) return; ecrireCle(cle); $("connexion").style.display = "none"; dernierId = 0; evenements = []; actualiser(); };
+$("mdp").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnCo").click(); });
+$("btnDeco").onclick = () => { ecrireCle(""); cle = ""; demanderMdp(); };
+$("btnPause").onclick = () => { pause = !pause; $("btnPause").textContent = pause ? "▶ Reprendre" : "⏸ Pause"; if (!pause) actualiser(); };
+$("filtre").oninput = () => dessinerLogs();
+$("type").onchange = () => dessinerLogs();
+
+if (!cle) demanderMdp(); else actualiser();
+setInterval(actualiser, 5000);
+</script>
+</body>
+</html>
