@@ -7,209 +7,383 @@
 <meta name="robots" content="noindex">
 <style>
 :root {
-  --bg: #0d0f14; --panel: #151922; --panel2: #1b2030; --line: #262c3d; --text: #e6e8ef; --muted: #8b93a7;
-  --accent: #8b5cf6; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --info: #38bdf8;
+  color-scheme: dark;
+  --bg: #0d0f14; --panel: #151922; --panel2: #1b2030; --line: #262c3d; --text: #e6e8ef; --muted: #98a0b4;
+  --accent: #8b5cf6; --ok: #22c55e; --warn: #f59e0b; --bad: #f87171; --info: #38bdf8;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
-header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
-header .sp { flex: 1; }
-.pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 3px #ffffff10; }
+.haut { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
+header { display: flex; align-items: center; gap: 10px 12px; padding: 12px 20px; flex-wrap: wrap; max-width: 1280px; margin: 0 auto; }
+h1 { font-size: 17px; margin: 0; } .sp { flex: 1; }
+nav { display: flex; gap: 2px; overflow-x: auto; padding: 0 14px; max-width: 1280px; margin: 0 auto; }
+nav button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 12px; color: var(--muted); white-space: nowrap; }
+nav button[aria-selected=true] { color: var(--text); border-color: var(--accent); }
+.pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
 .pastille.ok { background: var(--ok); } .pastille.bad { background: var(--bad); }
-button, input, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
-button { cursor: pointer; } button:hover { border-color: var(--accent); }
-main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 40px; display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-.carte { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
-.carte h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
-.bot { display: flex; gap: 12px; align-items: center; }
-.bot img { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--accent); }
-.bot b { font-size: 16px; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.stat { background: var(--panel2); border-radius: 8px; padding: 8px; text-align: center; }
-.stat div:first-child { font-size: 18px; font-weight: 600; }
-.stat div:last-child { font-size: 11px; color: var(--muted); }
+button, input, select, textarea { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); } button:disabled { opacity: .5; cursor: default; }
+button.principal { background: #6d3fe0; border-color: #6d3fe0; color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 60px; }
+.grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .grille { grid-template-columns: minmax(0, 1fr); } }
+.carte { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; min-width: 0; }
+.grille > .carte { margin: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; } h2 .badge { margin-left: 6px; }
+.bot { display: flex; gap: 12px; align-items: center; } .bot img { width: 54px; height: 54px; border-radius: 50%; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.stat b { display: block; font-size: 22px; font-weight: 600; } .stat span { color: var(--muted); font-size: 12px; }
 .liste { list-style: none; margin: 0; padding: 0; }
-.liste li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.liste li:last-child { border-bottom: 0; }
-.muted { color: var(--muted); }
-.badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); white-space: nowrap; }
-.badge.ok { color: var(--ok); border-color: #22c55e55; } .badge.bad { color: var(--bad); border-color: #ef444455; }
-.outils { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.outils input { flex: 1; min-width: 160px; }
-#logs { max-height: calc(100vh - 230px); overflow: auto; font: 12.5px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; }
-.ev { display: grid; grid-template-columns: 70px 92px 1fr; gap: 8px; padding: 4px 6px; border-bottom: 1px solid #ffffff08; }
-.ev:hover { background: #ffffff06; }
-.ev .h { color: var(--muted); } .ev .t { font-weight: 600; }
-.t-custom { color: var(--accent); } .t-joined { color: var(--ok); } .t-left { color: var(--warn); } .t-death, .t-kill { color: var(--bad); }
-.t-system { color: var(--info); } .t-interaction { color: #f472b6; } .t-spawned { color: #a3e635; }
-.ev .m { white-space: pre-wrap; word-break: break-word; }
-.nouveau { animation: flash 1.2s ease-out; } @keyframes flash { from { background: #8b5cf633; } to { background: transparent; } }
-#connexion { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 5; }
-#connexion .boite { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: min(380px, 92vw); }
-#connexion h3 { margin: 0 0 6px; } #connexion input { width: 100%; margin: 12px 0; }
-#erreur { color: var(--bad); min-height: 18px; font-size: 13px; }
+.liste li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.liste li:last-child { border-bottom: 0; } .liste li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.muted { color: var(--muted); } .petit { font-size: 12px; }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); white-space: nowrap; font-weight: 400; }
+.badge.ok { color: var(--ok); border-color: #22c55e55; } .badge.bad { color: var(--bad); border-color: #f8717155; } .badge.warn { color: var(--warn); border-color: #f59e0b55; }
+.outils { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; } .outils input { flex: 1; min-width: 160px; }
+.defile { overflow: auto; max-height: 520px; }
+table { width: 100%; border-collapse: collapse; } th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; position: sticky; top: 0; background: var(--panel); }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); } .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qui { display: flex; align-items: center; gap: 9px; } .qui img { width: 30px; height: 30px; border-radius: 50%; }
+#logs { max-height: calc(100vh - 240px); overflow: auto; font: 12.5px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; }
+.ev { display: grid; grid-template-columns: 70px 92px minmax(0, 1fr); gap: 8px; padding: 4px 6px; border-bottom: 1px solid #ffffff08; }
+.ev .h { color: var(--muted); } .ev .m { white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-custom { color: #a78bfa; } .t-joined, .t-spawned { color: var(--ok); } .t-left { color: var(--warn); } .t-death, .t-kill { color: var(--bad); } .t-system { color: var(--info); } .t-interaction { color: #f472b6; }
+.nouveau { animation: flash 1.2s ease-out; } @keyframes flash { from { background: #8b5cf633; } }
+@media (prefers-reduced-motion: reduce) { .nouveau { animation: none; } }
+.jours { display: flex; align-items: flex-end; gap: 6px; height: 150px; border-bottom: 1px solid var(--line); }
+.jour { flex: 1; max-width: 46px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: 12px; }
+.jour i { display: block; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; } .jour:hover i { filter: brightness(1.25); }
+.axe { display: flex; gap: 6px; } .axe span { flex: 1; max-width: 46px; text-align: center; font-size: 11px; color: var(--muted); }
+.fn { padding: 12px 0; border-bottom: 1px solid var(--line); } .fn:last-child { border-bottom: 0; }
+.fn .ligne { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.inter { appearance: none; flex: none; width: 42px; height: 24px; padding: 0; border-radius: 999px; background: #3a4157; position: relative; cursor: pointer; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.inter:checked { background: #15803d; } .inter:checked::after { left: 21px; } .inter:disabled { opacity: .45; cursor: not-allowed; }
+details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); }
+.reg { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 0; } .reg input[type=number] { width: 100px; } .reg textarea { width: 100%; min-height: 110px; }
+#connexion { position: fixed; inset: 0; background: #0d0f14f2; display: flex; align-items: center; justify-content: center; z-index: 5; }
+#connexion form { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: min(380px, 92vw); }
+#connexion h3 { margin: 0 0 6px; } #connexion input, #connexion button { width: 100%; margin-top: 12px; }
+.erreur { color: var(--bad); }
+#avis { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; z-index: 6; max-width: 92vw; }
+#avis.bad { border-color: var(--bad); }
+code { background: var(--panel2); padding: 6px 9px; border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
 </style>
 </head>
 <body>
-<header>
-  <span id="pastille" class="pastille"></span>
-  <h1>Eradus — Dashboard</h1>
-  <span id="etatTxt" class="muted">connexion…</span>
-  <span class="sp"></span>
-  <button id="btnPause" title="Mettre en pause l'actualisation">⏸ Pause</button>
-  <button id="btnDeco" title="Oublier le mot de passe sur cet appareil">Se déconnecter</button>
-</header>
+<div class="haut">
+  <header>
+    <span id="pastille" class="pastille"></span>
+    <h1>Eradus</h1>
+    <span id="etatTxt" class="muted" role="status">connexion…</span>
+    <span class="sp"></span>
+    <span id="moi" class="badge" hidden></span>
+    <button id="btnDeco">Se déconnecter</button>
+  </header>
+  <nav id="onglets" role="tablist"></nav>
+</div>
 
 <main>
-  <section>
-    <div class="carte">
-      <h2>Bot</h2>
-      <div class="bot"><img id="avatar" alt=""><div><b id="tag">—</b><div class="muted" id="depuis">—</div></div></div>
-      <div class="stats">
-        <div class="stat"><div id="ping">—</div><div>ping (ms)</div></div>
-        <div class="stat"><div id="nbServeurs">—</div><div>serveurs Discord</div></div>
-        <div class="stat"><div id="recus">—</div><div>logs reçus</div></div>
-      </div>
-    </div>
-    <div class="carte">
-      <h2>Serveurs de jeu</h2>
-      <ul class="liste" id="jeux"><li class="muted">—</li></ul>
-    </div>
-    <div class="carte">
-      <h2>Joueurs connectés <span id="nbJoueurs" class="badge">0</span></h2>
-      <ul class="liste" id="joueurs"><li class="muted">—</li></ul>
-    </div>
-    <div class="carte">
-      <h2>Serveurs Discord</h2>
-      <ul class="liste" id="guildes"><li class="muted">—</li></ul>
+  <section id="p-accueil">
+    <div class="stats" id="chiffres"></div>
+    <div class="grille">
+      <div class="carte"><h2>Bot</h2><div class="bot" id="bot"></div></div>
+      <div class="carte"><h2>Serveurs de jeu</h2><ul class="liste" id="jeux"></ul></div>
+      <div class="carte"><h2>Joueurs connectés</h2><ul class="liste defile" id="joueurs"></ul></div>
+      <div class="carte"><h2>Serveurs Discord</h2><ul class="liste" id="guildes"></ul></div>
     </div>
   </section>
 
-  <section>
-    <div class="carte">
-      <h2>Logs en direct</h2>
-      <div class="outils">
-        <input id="filtre" placeholder="Filtrer (joueur, message, addon…)">
-        <select id="type">
-          <option value="">Tous les types</option>
-          <option value="custom">Addons</option><option value="joined">Arrivées</option><option value="left">Départs</option>
-          <option value="spawned">Apparitions</option><option value="death">Morts</option><option value="kill">Kills</option>
-          <option value="interaction">Interactions</option><option value="usedtool">Outils utilisés</option><option value="system">Système</option>
-        </select>
-      </div>
-      <div id="logs"><div class="muted">En attente des logs…</div></div>
+  <section id="p-staff" hidden></section>
+
+  <section id="p-noel" hidden>
+    <div id="noelHaut"></div>
+    <div class="carte" id="noelTirages">
+      <h2>Cadeaux obtenus</h2>
+      <div class="outils"><input id="noelQ" aria-label="Rechercher un cadeau" placeholder="Chercher un joueur ou un cadeau"></div>
+      <div id="noelListe"></div>
     </div>
+    <div id="noelBas" class="grille"></div>
+  </section>
+
+  <section id="p-logs" hidden><div class="carte">
+    <div class="outils">
+      <input id="filtre" aria-label="Filtrer les logs" placeholder="Filtrer (joueur, message, addon…)">
+      <select id="type" aria-label="Type de log">
+        <option value="">Tous les types</option><option value="custom">Addons</option><option value="discord">Commandes Discord</option>
+        <option value="joined">Arrivées</option><option value="left">Départs</option><option value="spawned">Apparitions</option><option value="death">Morts</option><option value="kill">Kills</option>
+        <option value="interaction">Interactions</option><option value="usedtool">Outils utilisés</option><option value="detect">Changements détectés</option><option value="system">Système</option>
+      </select>
+      <button id="btnPause">Mettre en pause</button>
+    </div>
+    <div id="logs"><div class="muted">En attente des logs…</div></div>
+  </div></section>
+
+  <section id="p-fonctions" hidden></section>
+  <section id="p-historique" hidden></section>
+
+  <section id="p-acces" hidden>
+    <div class="carte">
+      <h2>Créer un accès</h2>
+      <p class="muted">Un accès par personne : tu peux le retirer à tout moment, et l'historique montre qui a fait quoi.</p>
+      <form class="outils" id="formAcces">
+        <input id="accesNom" required maxlength="40" placeholder="Nom de la personne" aria-label="Nom de la personne" autocomplete="off">
+        <select id="accesNiveau" aria-label="Niveau"><option value="1">Staff</option><option value="2" selected>Modération</option><option value="3">Direction</option></select>
+        <button class="principal">Créer l'accès</button>
+      </form>
+      <div id="nouveauMdp" hidden></div>
+    </div>
+    <div class="carte"><h2>Accès existants</h2><ul class="liste" id="listeAcces"></ul></div>
+    <div class="carte"><h2>Ce que voit chaque niveau</h2><ul class="liste">
+      <li><span><b>Staff</b><div class="muted">État du bot, joueurs, staffs, chiffres de Noël, liste des fonctionnalités</div></span></li>
+      <li><span><b>Modération</b><div class="muted">En plus : logs en direct et cadeaux obtenus par chaque joueur</div></span></li>
+      <li><span><b>Direction</b><div class="muted">En plus : lots à remettre, historique, modification des fonctionnalités qui ne te sont pas réservées</div></span></li>
+      <li><span><b>Propriétaire</b><div class="muted">Tout, y compris les accès</div></span></li>
+    </ul></div>
   </section>
 </main>
 
-<div id="connexion"><div class="boite">
-  <h3>🔒 Dashboard Eradus</h3>
-  <div class="muted">Mot de passe (fichier MOT-DE-PASSE-DASHBOARD.txt). Il reste enregistré sur cet appareil.</div>
-  <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe">
-  <div id="erreur"></div>
-  <button id="btnCo" style="width:100%">Se connecter</button>
-</div></div>
+<div id="connexion" hidden><form id="formCo">
+  <h3>Dashboard Eradus</h3>
+  <div class="muted">Entre le mot de passe qu'on t'a donné. Il reste enregistré sur cet appareil.</div>
+  <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+  <button class="principal">Se connecter</button>
+  <p id="erreur" class="erreur" role="alert"></p>
+</form></div>
+<div id="avis" role="status" hidden></div>
 
 <script>
 const POINTEUR = "https://gist.githubusercontent.com/raw/9f998e964d068a3391fdfc8ac84c5236/tunnel.json";
 const MAX_LIGNES = 600;
+// niveau minimum de chaque onglet : simple affichage, le bot revérifie tout
+const ONGLETS = [["accueil", "Accueil", 1], ["staff", "Staffs", 1], ["noel", "Noël", 1], ["logs", "Logs", 2], ["fonctions", "Fonctionnalités", 1], ["historique", "Historique", 3], ["acces", "Accès", 4]];
 const $ = (id) => document.getElementById(id);
 const lireCle = () => { try { return localStorage.getItem("eradus_cle") || ""; } catch { return ""; } };
 const ecrireCle = (v) => { try { v ? localStorage.setItem("eradus_cle", v) : localStorage.removeItem("eradus_cle"); } catch {} };
-let cle = lireCle(), base = "", dernierId = 0, pause = false, evenements = [];
+let cle = lireCle(), base = "", dernierId = 0, pause = false, evenements = [], moi = null, onglet = "accueil", enCours = false;
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nb = (n) => Number(n ?? 0).toLocaleString("fr-FR");
 const heure = (ts) => new Date(ts * 1000).toLocaleTimeString("fr-FR");
-const duree = (ms) => { const s = Math.floor(ms / 1000), j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? j + " j " : "") + h + " h " + m + " min"; };
+const date = (ms) => new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const duree = (s) => { const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? j + " j " : "") + (j || h ? h + " h " : "") + m + " min"; };
+const vide = (t) => `<li class="muted">${t}</li>`;
+const stat = (v, t) => `<div class="stat"><b>${v}</b><span>${t}</span></div>`;
 
-function texteEvenement(e) {
-  const v = e.valeur;
-  if (v && typeof v === "object" && !Array.isArray(v)) {
-    if (v.message) return (v.category && !["custom", "system"].includes(v.category) ? "[" + v.category + "] " : "") + String(v.message).replace(/^\[[^\]]+\]\s*/, "");
-    return JSON.stringify(v);
-  }
-  if (Array.isArray(v)) {
-    if (e.type === "kill") return v[0] + " a tué " + v[1];
-    if (e.type === "interaction") return v[0] + " → " + v[1];
-    return v.join(" · ");
-  }
-  return String(v ?? "");
-}
+let minuterie;
+function avis(txt, mauvais) { $("avis").textContent = txt; $("avis").className = mauvais ? "bad" : ""; $("avis").hidden = false; clearTimeout(minuterie); minuterie = setTimeout(() => ($("avis").hidden = true), 4500); }
+function etat(ok, txt) { $("pastille").className = "pastille " + (ok ? "ok" : "bad"); $("etatTxt").textContent = txt; }
 
+// ---------- liaison avec le bot ----------
 async function trouverBot() {
   const t = await (await fetch(POINTEUR + "?t=" + Date.now(), { cache: "no-store" })).text();
   const m = t.match(/https?:\/\/[^"\s]+/);
-  if (!m) throw new Error("adresse du bot introuvable");
+  if (!m) throw new Error("Adresse du bot introuvable.");
   base = m[0].replace(/\/log$/, "").replace(/\/$/, "");
 }
-
-function etat(ok, txt) { $("pastille").className = "pastille " + (ok ? "ok" : "bad"); $("etatTxt").textContent = txt; }
-
-function afficher(d) {
-  const b = d.bot;
-  if (b) {
-    $("avatar").src = b.avatar; $("tag").textContent = b.tag; $("ping").textContent = b.ping;
-    $("depuis").textContent = "en ligne depuis " + duree(Date.now() - b.readySince);
-    $("nbServeurs").textContent = b.guilds.length;
-    $("guildes").innerHTML = b.guilds.map((g) => `<li><span>${esc(g.name)}</span><span class="badge">${g.members} membres</span></li>`).join("");
-  }
-  $("recus").textContent = d.logs?.received ?? "—";
-  const serveurs = d.logs?.servers ?? [];
-  $("jeux").innerHTML = serveurs.length ? serveurs.map((s) => {
-    const snap = s.snapshot || {};
-    return `<li><span>${esc(s.server)}<div class="muted">${esc(s.guildName)}${snap.host ? " · hôte " + esc(snap.host) : ""}</div></span>
-      <span class="badge ${s.online ? "ok" : "bad"}">${s.online ? "en ligne" : "hors ligne"}</span></li>`;
-  }).join("") : `<li class="muted">Aucun serveur de jeu</li>`;
-  const joueurs = d.logs?.players ?? [];
-  $("nbJoueurs").textContent = joueurs.length;
-  $("joueurs").innerHTML = joueurs.length ? joueurs.map((j) => `<li><span>${esc(j.name)}</span><span class="muted">${esc(j.team ?? "")}</span></li>`).join("") : `<li class="muted">Personne</li>`;
-
-  const nouveaux = (d.evenements ?? []).filter((e) => e.id > dernierId).sort((a, b) => a.id - b.id);
-  if (nouveaux.length) {
-    dernierId = nouveaux[nouveaux.length - 1].id;
-    evenements = evenements.concat(nouveaux).slice(-MAX_LIGNES);
-    dessinerLogs(new Set(nouveaux.map((e) => e.id)));
-  }
-}
-
-function dessinerLogs(nouveaux = new Set()) {
-  const f = $("filtre").value.trim().toLowerCase(), t = $("type").value;
-  const lignes = evenements.filter((e) => (!t || e.type === t) && (!f || (e.type + " " + texteEvenement(e) + " " + e.serveur).toLowerCase().includes(f)));
-  const div = $("logs");
-  const enBas = div.scrollTop < 30;
-  div.innerHTML = lignes.length ? lignes.slice().reverse().map((e) =>
-    `<div class="ev ${nouveaux.has(e.id) ? "nouveau" : ""}"><span class="h">${heure(e.ts)}</span><span class="t t-${esc(e.type)}">${esc(e.type)}</span><span class="m">${esc(texteEvenement(e))}</span></div>`
-  ).join("") : `<div class="muted">Aucun log${f || t ? " pour ce filtre" : ""}.</div>`;
-  if (enBas) div.scrollTop = 0;
-}
-
-async function actualiser() {
-  if (pause || !cle) return;
+async function api(route, corps) {
+  const maCle = cle;
+  let r;
   try {
     if (!base) await trouverBot();
-    const r = await fetch(base + "/dashboard?apres=" + dernierId, { headers: { "X-Dash-Key": cle }, cache: "no-store" });
-    if (r.status === 401) { ecrireCle(""); cle = ""; demanderMdp("Mot de passe refusé."); return; }
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    afficher(await r.json());
-    etat(true, "en direct · " + new Date().toLocaleTimeString("fr-FR"));
-  } catch (e) {
-    base = ""; // l'adresse du bot a pu changer (redémarrage) : relue au prochain essai
-    etat(false, "bot injoignable, nouvel essai…");
-  }
+    r = await fetch(base + "/dashboard" + route, { method: corps ? "POST" : "GET", headers: { "X-Dash-Key": maCle, ...(corps ? { "Content-Type": "application/json" } : {}) }, body: corps ? JSON.stringify(corps) : undefined, cache: "no-store" });
+  } catch { base = ""; throw new Error("Bot injoignable."); } // l'adresse change à chaque redémarrage du bot
+  const j = await r.json().catch(() => null);
+  if (maCle !== cle) throw Object.assign(new Error("Session changée."), { muet: true });
+  if (r.status === 401) { deconnecter("Mot de passe refusé."); throw Object.assign(new Error("Mot de passe refusé."), { muet: true }); }
+  if (r.status === 429 && j) { demanderMdp(j.error); throw Object.assign(new Error(j.error), { muet: true }); }
+  if (!j) { base = ""; throw new Error("Bot injoignable."); }
+  if (!j.ok) throw new Error(j.error || "Erreur du bot.");
+  return j;
 }
 
-function demanderMdp(msg = "") { $("erreur").textContent = msg; $("connexion").style.display = "flex"; $("mdp").focus(); }
-$("btnCo").onclick = () => { cle = $("mdp").value.trim(); if (!cle) return; ecrireCle(cle); $("connexion").style.display = "none"; dernierId = 0; evenements = []; actualiser(); };
-$("mdp").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnCo").click(); });
-$("btnDeco").onclick = () => { ecrireCle(""); cle = ""; demanderMdp(); };
-$("btnPause").onclick = () => { pause = !pause; $("btnPause").textContent = pause ? "▶ Reprendre" : "⏸ Pause"; if (!pause) actualiser(); };
-$("filtre").oninput = () => dessinerLogs();
-$("type").onchange = () => dessinerLogs();
+// ---------- accueil et logs ----------
+function afficher(d) {
+  if (!moi || moi.niveau !== d.moi.niveau || moi.nom !== d.moi.nom) {
+    moi = d.moi;
+    $("moi").hidden = false; $("moi").textContent = moi.nom === moi.titre ? moi.titre : moi.nom + " · " + moi.titre;
+    $("onglets").innerHTML = ONGLETS.filter((o) => o[2] <= moi.niveau).map((o) => `<button role="tab" data-o="${o[0]}">${o[1]}</button>`).join("");
+    $("noelTirages").hidden = moi.niveau < 2;
+    const voulu = location.hash.slice(1);
+    ouvrir(ONGLETS.some((o) => o[0] === voulu && o[2] <= moi.niveau) ? voulu : "accueil");
+  }
+  const b = d.bot, serveurs = d.logs.servers, joueurs = d.logs.players;
+  $("chiffres").innerHTML = stat(nb(joueurs.length), "joueurs connectés") + stat(serveurs.filter((s) => s.online).length, "serveurs de jeu en ligne") + stat(nb(d.logs.received), "logs depuis le démarrage") + stat(b ? b.ping + " ms" : "—", "ping Discord");
+  if (b) {
+    $("bot").innerHTML = `<img src="${esc(b.avatar)}" alt=""><div><b>${esc(b.tag)}</b><div class="muted">en ligne depuis ${duree((Date.now() - b.readySince) / 1000)}</div><div class="muted">${nb(d.wiki?.pages)} pages du wiki</div></div>`;
+    $("guildes").innerHTML = b.guilds.map((g) => `<li><span>${esc(g.name)}</span><span class="badge">${nb(g.members)} membres</span></li>`).join("");
+  }
+  $("jeux").innerHTML = serveurs.map((s) => `<li><span>${esc(s.server)}<div class="muted">${s.snapshot?.host ? "hôte : " + esc(s.snapshot.host) : esc(s.guildName)}</div></span><span class="badge ${s.online ? "ok" : "bad"}">${s.online ? "en ligne" : "hors ligne"}</span></li>`).join("") || vide("Aucun serveur de jeu depuis le démarrage du bot.");
+  $("joueurs").innerHTML = joueurs.map((j) => `<li><span>${esc(j.name)}</span><span class="muted">${esc(j.team ?? "")}</span></li>`).join("") || vide("Personne en jeu.");
+  const nouveaux = d.evenements.filter((e) => e.id > dernierId).sort((x, y) => x.id - y.id);
+  if (nouveaux.length) {
+    const premier = !dernierId;
+    dernierId = nouveaux[nouveaux.length - 1].id;
+    evenements = evenements.concat(nouveaux).slice(-MAX_LIGNES);
+    if (!pause) dessinerLogs(premier ? new Set() : new Set(nouveaux.map((e) => e.id)));
+  }
+}
+function texteEvenement(e) {
+  const v = e.valeur;
+  if (Array.isArray(v)) return e.type === "kill" ? v[0] + " a tué " + v[1] : e.type === "interaction" ? v[0] + " → " + v[1] : v.map((x) => (x && typeof x === "object" ? JSON.stringify(x) : x)).join(" · ");
+  if (v && typeof v === "object") {
+    const suite = v.message ?? v.command ?? v.label;
+    return suite !== undefined ? ((v.player ?? v.user) ? (v.player ?? v.user) + " : " : "") + suite : JSON.stringify(v);
+  }
+  return String(v ?? "");
+}
+function dessinerLogs(nouveaux = new Set()) {
+  const f = $("filtre").value.trim().toLowerCase(), t = $("type").value, div = $("logs");
+  const l = evenements.filter((e) => (!t || e.type === t) && (!f || (e.type + " " + texteEvenement(e) + " " + e.serveur).toLowerCase().includes(f)));
+  const avant = div.scrollTop, taille = div.scrollHeight;
+  div.innerHTML = l.reverse().map((e) => `<div class="ev ${nouveaux.has(e.id) ? "nouveau" : ""}"><span class="h">${heure(e.ts)}</span><span class="t-${esc(e.type)}">${esc(e.type)}</span><span class="m">${esc(texteEvenement(e))}</span></div>`).join("") || `<div class="muted">Aucun log${f || t ? " pour ce filtre" : ""}.</div>`;
+  if (avant > 30) div.scrollTop = avant + div.scrollHeight - taille; // on lit plus bas : la page ne saute pas
+}
 
+// ---------- staffs ----------
+async function chargerStaff() {
+  const { staffs } = await api("/staff");
+  const enJeu = staffs.filter((s) => s.enJeu), actifs = staffs.filter((s) => s.temps > 0 || s.sanctions > 0);
+  staffs.sort((a, b) => b.enJeu - a.enJeu || b.temps - a.temps || b.poids - a.poids);
+  $("p-staff").innerHTML = `<div class="stats">${stat(enJeu.length, "staffs en jeu maintenant")}${stat(actifs.length + " / " + staffs.length, "actifs sur 7 jours")}${stat(nb(staffs.reduce((n, s) => n + s.sanctions, 0)), "sanctions sur 7 jours")}</div>
+    <div class="carte"><h2>Activité des 7 derniers jours</h2><div style="overflow-x:auto"><table><thead><tr><th>Staff</th><th>Grade</th><th>En ce moment</th><th class="n">Temps en jeu</th><th class="n">Sessions</th><th class="n">Sanctions</th></tr></thead><tbody>${staffs.map((s) => `<tr>
+      <td><div class="qui"><img src="${esc(s.avatar)}" alt="" loading="lazy"><div>${esc(s.nom)}<div class="muted petit">${s.roblox ? esc(s.roblox) : "compte Roblox non lié"}</div></div></div></td>
+      <td>${esc(s.grade ?? "—")}</td>
+      <td>${s.enJeu ? `<span class="badge ok">en jeu</span> <span class="muted">${esc(s.equipe ?? "")}</span>` : `<span class="muted">${s.vu ? "vu le " + date(s.vu * 1000) : "jamais vu en jeu"}</span>`}</td>
+      <td class="n">${s.temps ? duree(s.temps) : "—"}</td><td class="n">${s.sessions || "—"}</td><td class="n">${s.sanctions || "—"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Aucun membre avec le rôle Staff.</td></tr>`}</tbody></table></div></div>`;
+}
+
+// ---------- Noël ----------
+async function chargerNoel() {
+  const q = $("noelQ").value, d = await api("/noel?q=" + encodeURIComponent(q));
+  if (q !== $("noelQ").value) return; // recherche modifiée entre-temps
+  const p = d.periode, max = Math.max(1, ...d.jours.map((j) => j.n));
+  const etatEvent = d.termine ? "terminé" : !d.actif ? "en pause" : p ? "en cours" : "pas commencé";
+  $("noelHaut").innerHTML = `<div class="stats">${stat(etatEvent, "event, fin le " + d.fin)}${stat(nb(d.total), "cadeaux ouverts")}${stat(nb(d.aujourdhui), "aujourd'hui")}${stat(nb(d.joueurs), "participants")}${stat(p ? p.quota ?? "illimité" : "—", "cadeaux par jour et par joueur")}</div>
+    ${d.nbARemettre ? `<div class="carte"><h2>Lots à remettre <span class="badge warn">${d.nbARemettre}</span></h2>${moi.niveau >= 3 ? `<ul class="liste">${d.aRemettre.map((r) => `<li><span><b>${esc(r.nom)}</b><div class="muted">${esc(r.pseudo)} · Discord : ${esc(r.discord)} · ${date(r.ts * 1000)}</div></span><button data-remis="${r.id}">Marquer comme remis</button></li>`).join("")}</ul>` : `<p class="muted">La direction s'en occupe.</p>`}</div>` : ""}
+    <div class="carte"><h2>Cadeaux ouverts par jour</h2>${d.jours.length ? `<div class="jours">${d.jours.map((j) => `<div class="jour" title="${j.jour} : ${nb(j.n)} cadeaux">${nb(j.n)}<i style="height:${Math.round(j.n / max * 80)}%"></i></div>`).join("")}</div><div class="axe">${d.jours.map((j) => `<span>${j.jour}</span>`).join("")}</div>` : `<p class="muted">Aucun cadeau ouvert pour le moment.</p>`}</div>`;
+  if (moi.niveau >= 2) {
+    const st = { a_remettre: ["à remettre", "warn"], fait: ["remis", "ok"] };
+    const bas = $("noelListe").firstElementChild?.scrollTop ?? 0;
+    $("noelListe").innerHTML = d.tirages.length ? `<div class="defile"><table><thead><tr><th>Quand</th><th>Joueur</th><th>Cadeau</th><th></th></tr></thead><tbody>${d.tirages.map((t) => `<tr><td class="muted">${date(t.ts * 1000)}</td><td>${esc(t.pseudo)}</td><td>${esc(t.nom)}</td><td class="n">${st[t.statut] ? `<span class="badge ${st[t.statut][1]}">${st[t.statut][0]}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>${d.tirages.length === 300 ? `<p class="muted petit">Les 300 derniers sont affichés : cherche un joueur ou un cadeau pour remonter plus loin.</p>` : ""}` : `<p class="muted">Aucun cadeau${q ? " pour cette recherche" : ""}.</p>`;
+    $("noelListe").firstElementChild.scrollTop = bas;
+  }
+  const lots = d.lots.slice().sort((a, b) => b.gagnes - a.gagnes || (a.chance ?? 0) - (b.chance ?? 0));
+  const genre = { classd: "Class D", malus: "malus" };
+  $("noelBas").innerHTML = `<div class="carte"><h2>Tous les lots</h2><div class="defile"><table><thead><tr><th>Lot</th><th class="n">Chance</th><th class="n">Gagnés</th></tr></thead><tbody>${lots.map((l) => `<tr><td>${esc(l.nom)} ${genre[l.groupe] ? `<span class="badge">${genre[l.groupe]}</span>` : ""}</td><td class="n muted">${l.chance ? "1/" + nb(l.chance) : "le reste"}</td><td class="n">${nb(l.gagnes)}${l.max ? " / " + l.max : ""}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="carte"><h2>Plus gros participants</h2><ul class="liste">${d.top.map((t) => `<li><span>${esc(t.pseudo)}</span><span class="badge">${nb(t.n)} ${t.n > 1 ? "cadeaux" : "cadeau"}</span></li>`).join("") || vide("Personne pour le moment.")}</ul></div>`;
+}
+
+// ---------- fonctionnalités ----------
+function champ(f, r) {
+  const id = `r-${f.id}-${r.id}`, gele = f.modifiable ? "" : "disabled", a = `id="${id}" data-r="${r.id}" ${gele}`;
+  if (typeof r.defaut === "boolean") return `<div class="reg"><label for="${id}">${esc(r.nom)}</label><input type="checkbox" class="inter" ${a} ${r.valeur ? "checked" : ""}></div>`;
+  if (Array.isArray(r.defaut)) return `<div class="reg"><label for="${id}">${esc(r.nom)}</label><textarea ${a}>${esc(r.valeur.join("\n"))}</textarea></div>`;
+  return `<div class="reg"><label for="${id}">${esc(r.nom)} <span class="muted petit">(${r.min} à ${r.max}, d'origine ${r.defaut})</span></label><span><input type="number" step="any" required min="${r.min}" max="${r.max}" value="${r.valeur}" ${a}> ${esc(r.unite ?? "")}</span></div>`;
+}
+const ligneFn = (f) => `<div class="fn"><div class="ligne"><div><b>${esc(f.nom)}</b> ${f.proprietaire && moi.niveau < 4 ? `<span class="badge">propriétaire</span>` : ""}<div class="muted">${esc(f.description)}</div></div>
+  <input type="checkbox" class="inter" data-fn="${esc(f.id)}" aria-label="${esc(f.nom)}" ${f.actif ? "checked" : ""} ${f.modifiable ? "" : "disabled"}></div>
+  ${f.reglages?.length ? `<details><summary>Réglages</summary><form data-reglages="${esc(f.id)}">${f.reglages.map((r) => champ(f, r)).join("")}${f.modifiable ? `<button class="principal">Enregistrer</button>` : ""}</form></details>` : ""}</div>`;
+async function chargerFonctions() {
+  const d = await api("/fonctions"), groupes = [...new Set(d.fonctions.map((f) => f.groupe))];
+  $("p-fonctions").innerHTML = `<p class="muted">${d.fonctions.length} fonctionnalités et ${d.commandes.length} commandes. ${moi.niveau >= 3 ? "Un changement s'applique tout de suite, sans redémarrer le bot." : "Seules la direction et le propriétaire peuvent les modifier."}</p>
+    <div class="grille"><div>${groupes.map((g) => `<div class="carte"><h2>${esc(g)}</h2>${d.fonctions.filter((f) => f.groupe === g).map(ligneFn).join("")}</div>`).join("")}</div>
+    <div class="carte"><h2>Commandes Discord</h2>${d.commandes.map(ligneFn).join("")}</div></div>`;
+}
+
+async function chargerHistorique() {
+  const { journal } = await api("/historique");
+  $("p-historique").innerHTML = `<div class="carte"><h2>Modifications faites depuis le dashboard</h2><ul class="liste">${journal.map((l) => `<li><span>${esc(l.action)}<div class="muted">${esc(l.qui)}${l.qui === l.niveau ? "" : " · " + esc(l.niveau)}</div></span><span class="muted">${date(l.ts)}</span></li>`).join("") || vide("Aucune modification pour le moment.")}</ul></div>`;
+}
+async function chargerAcces() {
+  const d = await api("/acces");
+  $("listeAcces").innerHTML = d.acces.map((a) => `<li><span>${esc(a.nom)} <span class="badge">${esc(d.niveaux[a.niveau])}</span><div class="muted">créé le ${date(a.cree)}${a.vu ? " · dernière visite le " + date(a.vu) : " · jamais utilisé"}</div></span><button data-suppr="${esc(a.id)}" data-nom="${esc(a.nom)}">Supprimer</button></li>`).join("") || vide("Tu es le seul à avoir accès. Crée un accès pour chaque membre de l'équipe.");
+}
+
+// ---------- navigation ----------
+const CHARGER = { staff: chargerStaff, noel: chargerNoel, fonctions: chargerFonctions, historique: chargerHistorique, acces: chargerAcces };
+async function charger(o = onglet) {
+  try { await CHARGER[o]?.(); } catch (e) {
+    if (e.muet) return;
+    avis(e.message, true);
+    const p = $("p-" + o);
+    if (p.dataset.attente) p.innerHTML = `<p class="muted">Chargement impossible : ${esc(e.message)} Rouvre l'onglet pour réessayer.</p>`;
+  }
+  delete $("p-" + o).dataset.attente;
+}
+function ouvrir(o) {
+  onglet = o;
+  for (const [id] of ONGLETS) $("p-" + id).hidden = id !== o;
+  for (const b of $("onglets").children) b.setAttribute("aria-selected", b.dataset.o === o);
+  history.replaceState(null, "", "#" + o);
+  if (["staff", "fonctions", "historique"].includes(o) && !$("p-" + o).innerHTML) { $("p-" + o).innerHTML = `<p class="muted">Chargement…</p>`; $("p-" + o).dataset.attente = "1"; }
+  charger(o);
+}
+async function envoyer(route, corps, ok) {
+  try { const r = await api(route, corps); if (ok) avis(ok); return r; } catch (e) { if (!e.muet) avis(e.message, true); return null; }
+}
+$("onglets").onclick = (e) => { const b = e.target.closest("[data-o]"); if (b) ouvrir(b.dataset.o); };
+$("p-noel").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-remis]"); if (!b) return;
+  b.disabled = true; await envoyer("/remis", { id: Number(b.dataset.remis) }, "Lot marqué comme remis."); charger("noel");
+});
+$("p-fonctions").addEventListener("change", async (e) => {
+  const b = e.target; if (!b.dataset.fn) return;
+  b.disabled = true;
+  const r = await envoyer("/fonction", { id: b.dataset.fn, actif: b.checked }, b.getAttribute("aria-label") + (b.checked ? " : activé." : " : désactivé."));
+  if (!r) b.checked = !b.checked;
+  b.disabled = false;
+});
+$("p-fonctions").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, reglages = {}, b = f.querySelector("button");
+  for (const c of f.querySelectorAll("[data-r]")) reglages[c.dataset.r] = c.type === "checkbox" ? c.checked : c.type === "number" ? Number(c.value) : c.value.split("\n");
+  b.disabled = true; await envoyer("/fonction", { id: f.dataset.reglages, reglages }, "Réglages enregistrés."); b.disabled = false;
+});
+$("formAcces").onsubmit = async (e) => {
+  e.preventDefault();
+  const nom = $("accesNom").value.trim(), r = await envoyer("/acces", { nom, niveau: Number($("accesNiveau").value) });
+  if (!r) return;
+  $("nouveauMdp").hidden = false;
+  $("nouveauMdp").innerHTML = `<p>Mot de passe de <b>${esc(nom)}</b>, à lui envoyer en privé. Il ne sera plus jamais affiché :</p><p><code>${esc(r.mdp)}</code> <button type="button" id="copier">Copier</button></p>`;
+  $("copier").onclick = () => navigator.clipboard.writeText(r.mdp).then(() => avis("Mot de passe copié."), () => avis("Copie impossible : sélectionne-le à la main.", true));
+  $("accesNom").value = ""; charger("acces");
+};
+$("listeAcces").onclick = async (e) => {
+  const b = e.target.closest("[data-suppr]"); if (!b) return;
+  // deux clics pour supprimer
+  if (!b.dataset.sur) { b.dataset.sur = "1"; b.textContent = "Confirmer la suppression"; setTimeout(() => { delete b.dataset.sur; b.textContent = "Supprimer"; }, 4000); return; }
+  b.disabled = true; await envoyer("/acces", { supprimer: b.dataset.suppr }, `L'accès de ${b.dataset.nom} ne marche plus.`); charger("acces");
+};
+let attente; $("noelQ").oninput = () => { clearTimeout(attente); attente = setTimeout(() => charger("noel"), 350); };
+$("filtre").oninput = $("type").onchange = () => dessinerLogs();
+$("btnPause").onclick = () => { pause = !pause; $("btnPause").textContent = pause ? "Reprendre" : "Mettre en pause"; if (!pause) dessinerLogs(); };
+
+// ---------- connexion ----------
+function demanderMdp(msg = "") { etat(false, "déconnecté"); $("erreur").textContent = msg; $("connexion").hidden = false; $("mdp").focus(); }
+function deconnecter(msg) {
+  ecrireCle(""); cle = ""; moi = null; dernierId = 0; evenements = [];
+  $("moi").hidden = true; $("onglets").innerHTML = ""; $("nouveauMdp").hidden = true; $("noelQ").value = "";
+  // rien de l'ancien accès ne reste dans la page
+  for (const id of ["p-staff", "p-fonctions", "p-historique", "noelHaut", "noelListe", "noelBas", "listeAcces", "nouveauMdp", "logs", "chiffres", "joueurs", "jeux", "guildes", "bot"]) $(id).innerHTML = "";
+  demanderMdp(msg);
+}
+$("formCo").onsubmit = (e) => { e.preventDefault(); const v = $("mdp").value.trim(); if (!v) return; cle = v; ecrireCle(v); $("mdp").value = ""; $("connexion").hidden = true; etat(false, "connexion…"); actualiser(); };
+$("btnDeco").onclick = () => deconnecter();
+
+async function actualiser() {
+  if (!cle || enCours || !$("connexion").hidden) return;
+  enCours = true;
+  try { afficher(await api("?apres=" + dernierId)); etat(true, "en direct"); }
+  catch (e) { if (!e.muet) etat(false, "bot injoignable, nouvel essai…"); }
+  finally { enCours = false; }
+}
 if (!cle) demanderMdp(); else actualiser();
 setInterval(actualiser, 5000);
+setInterval(() => { if (moi && !document.hidden && ["staff", "noel"].includes(onglet)) charger(); }, 30000);
 </script>
 </body>
 </html>
